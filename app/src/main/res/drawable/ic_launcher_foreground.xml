@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Silueta simple de un carro -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,60 L38,48 Q40,44 45,44 L63,44 Q68,44 70,48 L74,60 Q78,61 78,65 L78,70 L72,70 Q72,75 67,75 Q62,75 62,70 L46,70 Q46,75 41,75 Q36,75 36,70 L30,70 L30,65 Q30,61 34,60 Z M41,58 L67,58 L64,49 Q63,48 61,48 L47,48 Q45,48 44,49 Z" />
+</vector>
