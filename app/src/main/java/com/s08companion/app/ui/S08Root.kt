@@ -49,9 +49,12 @@ import com.s08companion.app.ui.screens.ChargesScreen
 import com.s08companion.app.ui.screens.MaintenanceScreen
 import com.s08companion.app.ui.screens.BatteryScreen
 import com.s08companion.app.ui.screens.ExplorerScreen
+import com.s08companion.app.ui.screens.LocationScreen
+import com.s08companion.app.ui.screens.ModuleSettingsScreen
+import com.s08companion.app.ui.screens.RemoteScreen
 import com.s08companion.app.ui.theme.S08
 
-enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS, TRIPS, CHARGES, MAINTENANCE, BATTERY, EXPLORER }
+enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS, TRIPS, CHARGES, MAINTENANCE, BATTERY, EXPLORER, LOCATION, REMOTE, MODULE }
 
 private val blePermissions: Array<String>
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -115,6 +118,9 @@ fun S08Root() {
                 Route.MAINTENANCE -> MaintenanceScreen(back)
                 Route.BATTERY -> BatteryScreen(back, onExplore = { go(Route.EXPLORER) })
                 Route.EXPLORER -> ExplorerScreen(back, onConnect = { go(Route.ADAPTER) })
+                Route.LOCATION -> LocationScreen(back, onSetup = { go(Route.MODULE) })
+                Route.REMOTE -> RemoteScreen(back, onSetup = { go(Route.MODULE) })
+                Route.MODULE -> ModuleSettingsScreen(back)
             }
             }
         }

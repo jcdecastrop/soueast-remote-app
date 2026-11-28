@@ -72,6 +72,17 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.car.app)
 
+    // Fase 2: Firebase (configurado desde la app, sin google-services.json), mapa y alertas
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.database)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.messaging)
+    implementation(libs.osmdroid)
+
+    // Fase 3: huella o PIN y claves cifradas
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.security.crypto)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

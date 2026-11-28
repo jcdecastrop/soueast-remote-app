@@ -204,9 +204,9 @@ fun HomeScreen(
             S08Card(padding = 8.dp) {
                 MenuRow(Icons.Outlined.BatteryChargingFull, "Batería de alto voltaje", "Señales propias del DM y explorador de DIDs", onClick = { go(Route.BATTERY) })
                 Divider()
-                MenuRow(Icons.Outlined.LocationOn, "Ubicación y alertas", "Módulo 4G con GPS", tag = "Fase 2")
+                MenuRow(Icons.Outlined.LocationOn, "Ubicación y alertas", "Mapa y avisos del módulo 4G", onClick = { go(Route.LOCATION) })
                 Divider()
-                MenuRow(Icons.Outlined.Key, "Controles remotos", "Abrir, cerrar y encender", tag = "Fase 3")
+                MenuRow(Icons.Outlined.Key, "Controles remotos", "Abrir, cerrar y encender (sin T-Box)", onClick = { go(Route.REMOTE) })
             }
             Spacer(Modifier.height(12.dp))
             S08Card(padding = 8.dp) {

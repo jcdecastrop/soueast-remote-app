@@ -1,0 +1,61 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "deviceKeys": {
+      ".read": false,
+      ".write": false
+    },
+
+    "owners": {
+      "$dev": {
+        ".read": "auth != null && data.val() === auth.uid",
+        ".write": false
+      }
+    },
+
+    "tokens": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "devices": {
+      "$dev": {
+        "status": {
+          ".read": "auth != null && root.child('owners').child($dev).val() === auth.uid",
+          ".write": "newData.child('k').val() === root.child('deviceKeys').child($dev).val()"
+        },
+        "history": {
+          ".read": "auth != null && root.child('owners').child($dev).val() === auth.uid",
+          ".indexOn": ["ts"],
+          "$id": {
+            ".write": "!data.exists() && newData.child('k').val() === root.child('deviceKeys').child($dev).val()"
+          }
+        },
+        "alerts": {
+          ".read": "auth != null && root.child('owners').child($dev).val() === auth.uid",
+          ".indexOn": ["ts"],
+          "$id": {
+            ".write": "!data.exists() && newData.child('k').val() === root.child('deviceKeys').child($dev).val()"
+          }
+        },
+        "commands": {
+          ".read": "true",
+          "$id": {
+            ".write": "!data.exists() && auth != null && root.child('owners').child($dev).val() === auth.uid",
+            ".validate": "newData.hasChildren(['cmd', 'ts', 'nonce', 'sig']) && newData.child('sig').isString() && newData.child('sig').val().length === 64"
+          }
+        },
+        "acks": {
+          ".read": "auth != null && root.child('owners').child($dev).val() === auth.uid",
+          "$id": {
+            ".write": "newData.child('k').val() === root.child('deviceKeys').child($dev).val()"
+          }
+        }
+      }
+    }
+  }
+}

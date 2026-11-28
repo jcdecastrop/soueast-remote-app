@@ -280,6 +280,40 @@ fun NumberField(
 fun formatNumber(v: Double, decimals: Int): String =
     if (decimals == 0 || v % 1.0 == 0.0) "%.0f".format(java.util.Locale.US, v) else "%.${decimals}f".format(java.util.Locale.US, v).trimEnd('0').trimEnd('.')
 
+/** Campo de texto con etiqueta, en el estilo de la app. [secret] oculta el contenido. */
+@Composable
+fun LabeledField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String? = null,
+    secret: Boolean = false,
+    mono: Boolean = false,
+) {
+    val c = S08.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted)
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surfaceHigh).padding(horizontal = 12.dp, vertical = 12.dp)) {
+            if (value.isEmpty() && hint != null) {
+                Text(hint, style = MaterialTheme.typography.bodyMedium, color = c.textMuted.copy(alpha = 0.6f))
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = c.text,
+                    fontFamily = if (mono) androidx.compose.ui.text.font.FontFamily.Monospace else androidx.compose.ui.text.font.FontFamily.Default,
+                ),
+                cursorBrush = SolidColor(c.accent),
+                visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 /** Fila con interruptor. */
 @Composable
 fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
