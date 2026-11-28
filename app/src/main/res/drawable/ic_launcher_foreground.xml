@@ -1,11 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SUV negro de perfil con las proporciones del S08 DM (misma silueta que la pantalla de inicio). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Silueta simple de un carro -->
+    <!-- Sombra -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,60 L38,48 Q40,44 45,44 L63,44 Q68,44 70,48 L74,60 Q78,61 78,65 L78,70 L72,70 Q72,75 67,75 Q62,75 62,70 L46,70 Q46,75 41,75 Q36,75 36,70 L30,70 L30,65 Q30,61 34,60 Z M41,58 L67,58 L64,49 Q63,48 61,48 L47,48 Q45,48 44,49 Z" />
+        android:fillColor="#33000000"
+        android:pathData="M20,66 a34,1.8 0 1,0 68,0 a34,1.8 0 1,0 -68,0z" />
+    <!-- Barras de techo -->
+    <path
+        android:fillColor="#FF15161A"
+        android:pathData="M28.7,41.4 h32 v1 h-32z" />
+    <!-- Carrocería -->
+    <path
+        android:fillColor="#FF1B1D21"
+        android:pathData="M21.9,62.5 C21,61.8 21,59.6 21,57.8 L21.4,49.2 C21.5,46.3 22,44.3 23.7,43.3 L62.6,42.7 C64.4,42.7 65.5,43.3 66.9,44.5 L73.4,49.6 C77.6,49.9 83.1,50.5 86.2,51.2 C87.4,51.6 87.8,52.5 87.9,53.9 L88,60 C88,61.4 87.4,62.5 86.3,62.9 L79.9,62.9 A5.9,5.9 0 1,0 69.1,62.9 L40.8,62.9 A5.9,5.9 0 1,0 30,62.9 Z" />
+    <!-- Reflejo del hombro -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M21.3,51.2 L87.9,53.2 L87.9,54.2 L21.3,52.2 Z" />
+    <!-- Vidrios -->
+    <path
+        android:fillColor="#FF5E6875"
+        android:pathData="M23.2,50.8 L23.5,46.3 C23.7,45 24.4,44.3 25.9,44.2 L62.2,43.8 C63.6,43.8 64.5,44.2 65.6,45.1 L71.6,49.9 Z" />
+    <!-- Pilares B y C -->
+    <path
+        android:strokeColor="#FF1B1D21"
+        android:strokeWidth="1.1"
+        android:pathData="M50.9,43.8 L50.5,50.6 M38.1,44 L37,50.8" />
+    <!-- Luz de día delantera y calavera -->
+    <path
+        android:strokeColor="#FFEAF4FF"
+        android:strokeWidth="0.6"
+        android:strokeLineCap="round"
+        android:pathData="M85.4,51.8 L87.5,52.3 L87.8,55.2" />
+    <path
+        android:strokeColor="#FFE5342B"
+        android:strokeWidth="0.7"
+        android:strokeLineCap="round"
+        android:pathData="M21.2,49.7 L23.7,49.8" />
+    <!-- Ruedas: llanta, rin y centro -->
+    <path
+        android:fillColor="#FF0B0B0C"
+        android:pathData="M30.3,60.6 a5.1,5.1 0 1,0 10.2,0 a5.1,5.1 0 1,0 -10.2,0z M69.4,60.6 a5.1,5.1 0 1,0 10.2,0 a5.1,5.1 0 1,0 -10.2,0z" />
+    <path
+        android:fillColor="#FFA9AFB7"
+        android:pathData="M32,60.6 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0z M71.1,60.6 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0z" />
+    <path
+        android:fillColor="#FF1A1C1F"
+        android:pathData="M34.4,60.6 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0z M73.5,60.6 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0z" />
 </vector>

@@ -5,7 +5,7 @@ App Android para el **Soueast S08 DM (híbrido enchufable), modelo 2027**, en Re
 La app oficial (SOUEAST Connect) no está disponible en RD. Esta app usa hardware propio para dar
 diagnóstico, y en fases siguientes ubicación y acciones remotas.
 
-> **Estado (v0.2.0):** fase 1 casi completa en lo que no necesita el carro: conexión BLE con el
+> **Estado (v0.2.1):** fase 1 casi completa en lo que no necesita el carro: conexión BLE con el
 > OBDLink CX, intérprete ELM327/STN, datos estándar, códigos de falla, viajes, cargas con costo en
 > pesos, recordatorios de mantenimiento, conexión automática y modo demo. **Todavía no se ha
 > probado en el carro**; los datos de la batería DM (modo 22) esperan esa prueba.
@@ -33,7 +33,10 @@ el carro.
 
 **Diseño:** minimalista, casi monocromático y con un solo color de acento, con números grandes y
 tarjetas suaves, inspirado en el estilo de las apps de carros eléctricos modernas. La ilustración
-del carro está dibujada en código (`ui/components/CarIllustration.kt`) y cambia de color con el tema.
+es un **S08 DM negro** de perfil, con sus proporciones (4.810 × 1.705 mm, 2.820 mm entre ejes, rines
+de 20"). Está dibujada en código (`ui/components/CarIllustration.kt`), sin fotos ni logos de la
+marca, y enciende las luces cuando el adaptador está conectado. El ícono de la app usa la misma
+silueta.
 
 **Modo demo:** en Inicio, **Probar en modo demo** (o *Modo demo* en la pantalla Adaptador) usa un
 adaptador ELM327 simulado (`obd/demo/SimulatedElmTransport.kt`) y carga viajes y cargas de
