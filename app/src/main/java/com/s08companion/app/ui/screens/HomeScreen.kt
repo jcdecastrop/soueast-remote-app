@@ -114,7 +114,7 @@ fun HomeScreen(
 
         item {
             Spacer(Modifier.height(24.dp))
-            CarIllustration(Modifier.padding(horizontal = 4.dp), lightsOn = ready != null)
+            CarIllustration(Modifier.padding(horizontal = 36.dp), lightsOn = ready != null)
             Spacer(Modifier.height(20.dp))
         }
 

@@ -124,7 +124,7 @@ private fun PermissionGate(onRequest: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CarIllustration()
+        CarIllustration(Modifier.padding(horizontal = 24.dp))
         Text("S08 DM", style = MaterialTheme.typography.headlineMedium, color = S08.colors.text)
         Text(
             "Para buscar y conectarse al OBDLink CX, la app necesita permiso de Bluetooth.",
