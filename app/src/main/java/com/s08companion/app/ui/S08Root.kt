@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,15 +44,26 @@ import com.s08companion.app.ui.screens.ConsoleScreen
 import com.s08companion.app.ui.screens.HomeScreen
 import com.s08companion.app.ui.screens.LiveDataScreen
 import com.s08companion.app.ui.screens.SettingsScreen
+import com.s08companion.app.ui.screens.TripsScreen
+import com.s08companion.app.ui.screens.ChargesScreen
+import com.s08companion.app.ui.screens.MaintenanceScreen
 import com.s08companion.app.ui.theme.S08
 
-enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS }
+enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS, TRIPS, CHARGES, MAINTENANCE }
 
 private val blePermissions: Array<String>
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     } else {
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+/** Se piden junto con Bluetooth; las notificaciones son opcionales (recordatorios y estado del viaje). */
+private val requestedPermissions: Array<String>
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        blePermissions + Manifest.permission.POST_NOTIFICATIONS
+    } else {
+        blePermissions
     }
 
 @Composable
@@ -61,12 +73,12 @@ fun S08Root() {
         mutableStateOf(blePermissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED })
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        granted = result.values.all { it }
+        granted = blePermissions.all { result[it] == true || ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     }
 
     Box(Modifier.fillMaxSize().background(S08.colors.background).systemBarsPadding()) {
         if (!granted) {
-            PermissionGate { launcher.launch(blePermissions) }
+            PermissionGate { launcher.launch(requestedPermissions) }
             return@Box
         }
 
@@ -75,6 +87,7 @@ fun S08Root() {
         val go: (Route) -> Unit = { stack = stack + it.name }
         val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
         BackHandler(enabled = stack.size > 1, onBack = back)
+        val saveable = rememberSaveableStateHolder()
 
         AnimatedContent(
             targetState = stack,
@@ -86,6 +99,8 @@ fun S08Root() {
             },
             label = "navegacion",
         ) { current ->
+            // Guarda el estado (por ejemplo, el desplazamiento) de cada pantalla al volver atrás.
+            saveable.SaveableStateProvider(current.joinToString("/")) {
             when (Route.valueOf(current.last())) {
                 Route.HOME -> HomeScreen(go)
                 Route.ADAPTER -> AdapterScreen(back)
@@ -93,6 +108,10 @@ fun S08Root() {
                 Route.CODES -> CodesScreen(back, onConnect = { go(Route.ADAPTER) })
                 Route.CONSOLE -> ConsoleScreen(back)
                 Route.SETTINGS -> SettingsScreen(back)
+                Route.TRIPS -> TripsScreen(back)
+                Route.CHARGES -> ChargesScreen(back)
+                Route.MAINTENANCE -> MaintenanceScreen(back)
+            }
             }
         }
     }

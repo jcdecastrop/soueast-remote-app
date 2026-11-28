@@ -5,9 +5,10 @@ App Android para el **Soueast S08 DM (híbrido enchufable), modelo 2027**, en Re
 La app oficial (SOUEAST Connect) no está disponible en RD. Esta app usa hardware propio para dar
 diagnóstico, y en fases siguientes ubicación y acciones remotas.
 
-> **Estado:** fase 1 empezada. Ya están el proyecto base, la conexión BLE con el OBDLink CX, el
-> intérprete ELM327/STN, los datos estándar OBD-II y la lectura de códigos de falla. Todavía no se
-> ha probado en el carro.
+> **Estado (v0.2.0):** fase 1 casi completa en lo que no necesita el carro: conexión BLE con el
+> OBDLink CX, intérprete ELM327/STN, datos estándar, códigos de falla, viajes, cargas con costo en
+> pesos, recordatorios de mantenimiento, conexión automática y modo demo. **Todavía no se ha
+> probado en el carro**; los datos de la batería DM (modo 22) esperan esa prueba.
 
 ---
 
@@ -20,19 +21,32 @@ diagnóstico, y en fases siguientes ubicación y acciones remotas.
 | **En vivo** | Velocidad grande, aviso de *modo eléctrico* o *motor de gasolina*, y tarjetas con los PID estándar que el carro soporte: RPM, refrigerante, voltaje, combustible, batería híbrida (PID 5B), consumo y otros. |
 | **Códigos de falla** | Luz de falla, códigos guardados (modo 03), pendientes (07) y permanentes (0A). Borrar códigos (modo 04) pide confirmación. |
 | **Consola** | Manda comandos a mano para explorar (por ejemplo, los DID del modo 22 de la batería DM). Solo acepta comandos de lectura. |
-| **Ajustes** | Tema **Sistema** (sigue el modo claro u oscuro del teléfono, por defecto), **Claro** u **Oscuro**. La elección se guarda. |
+| **Viajes** | Se graban solos mientras el adaptador está conectado: distancia, parte en eléctrico (RPM en 0), L/100 km, kWh/100 km y **ahorro en pesos** frente a un carro de gasolina. Resumen del mes. |
+| **Cargas** | Detectadas (la batería sube con el carro quieto) o anotadas a mano con kWh o porcentajes. Costo en pesos con el precio de tu distribuidora (Edesur, Edenorte o Edeeste). |
+| **Mantenimiento** | Recordatorios con notificación: usar el motor de gasolina cada 30 días, cambio de aceite por km o meses, batería de 12 V baja. Odómetro del carro (PID A6) o anotado a mano. |
+| **Ajustes** | Tema **Sistema** (por defecto), **Claro** u **Oscuro**; conexión automática; distribuidora y precio del kWh; precio de la gasolina; carro de referencia; capacidad de la batería y eficiencia de carga. |
+
+**En segundo plano:** al conectar, un servicio en primer plano mantiene la conexión con la
+pantalla apagada, graba viajes y cargas y muestra el estado en una notificación. Con la
+*conexión automática* activa, la app espera al adaptador guardado y se conecta sola al encender
+el carro.
 
 **Diseño:** minimalista, casi monocromático y con un solo color de acento, con números grandes y
 tarjetas suaves, inspirado en el estilo de las apps de carros eléctricos modernas. La ilustración
 del carro está dibujada en código (`ui/components/CarIllustration.kt`) y cambia de color con el tema.
 
-**Modo demo:** el botón *Modo demo* de la pantalla Adaptador usa un adaptador ELM327 simulado
-(`obd/demo/SimulatedElmTransport.kt`). Sirve para probar la app en el emulador, que no tiene
-Bluetooth real, o lejos del carro. Los datos y el VIN del modo demo son inventados.
+**Modo demo:** en Inicio, **Probar en modo demo** (o *Modo demo* en la pantalla Adaptador) usa un
+adaptador ELM327 simulado (`obd/demo/SimulatedElmTransport.kt`) y carga viajes y cargas de
+ejemplo marcados *Demo*. Sirve para probar la app en el teléfono sin el carro, o en el emulador.
+Al tocar **Salir**, los datos del demo se borran; los datos reales nunca se mezclan con ellos.
 
-| Inicio (oscuro) | En vivo | Códigos | Adaptador |
+| Inicio (oscuro) | Viajes | Cargas | Mantenimiento |
 |---|---|---|---|
-| ![](docs/capturas/oscuro-2-inicio.png) | ![](docs/capturas/oscuro-4-en-vivo.png) | ![](docs/capturas/oscuro-5-codigos.png) | ![](docs/capturas/oscuro-3-adaptador.png) |
+| ![](docs/capturas/oscuro-2-inicio.png) | ![](docs/capturas/oscuro-8-viajes.png) | ![](docs/capturas/oscuro-9-cargas.png) | ![](docs/capturas/oscuro-10-mantenimiento.png) |
+
+| En vivo | Códigos | Adaptador | Ajustes |
+|---|---|---|---|
+| ![](docs/capturas/oscuro-4-en-vivo.png) | ![](docs/capturas/oscuro-5-codigos.png) | ![](docs/capturas/oscuro-3-adaptador.png) | ![](docs/capturas/oscuro-7b-ajustes-costos.png) |
 
 | Inicio (claro) | En vivo | Códigos | Ajustes |
 |---|---|---|---|
@@ -77,14 +91,18 @@ app/src/main/java/com/s08companion/app/
 │   ├── demo/                Adaptador simulado para el modo demo
 │   ├── ObdClient.kt         Inicio, PID, códigos, VIN, DID del modo 22
 │   └── ObdConnectionManager.kt  Una sola conexión para toda la app
+├── domain/              Lógica pura y probada: viajes, cargas, costos, mantenimiento
+├── data/                Room (viajes, cargas) y ajustes del vehículo
+├── service/             Servicio en primer plano, grabador de viajes, recordatorios, demo
 └── ui/
     ├── theme/               Paleta clara y oscura, tipografía y preferencia de tema
     ├── components/          Ilustración del carro, botones, tarjetas y filas
-    └── screens/             Inicio, Adaptador, En vivo, Códigos, Consola y Ajustes
+    └── screens/             Inicio, Adaptador, En vivo, Códigos, Consola, Viajes, Cargas,
+                             Mantenimiento y Ajustes
 ```
 
-Tecnología: Kotlin, Jetpack Compose (Material 3), Coroutines/Flow, Hilt, biblioteca Nordic
-Android BLE. Android 8.0 (API 26) o más nuevo.
+Tecnología: Kotlin, Jetpack Compose (Material 3), Coroutines/Flow, Hilt, Room, WorkManager,
+biblioteca Nordic Android BLE. Android 8.0 (API 26) o más nuevo.
 
 ## Compilar
 
@@ -98,8 +116,9 @@ Hace falta Android Studio, o el JDK 17+ y el SDK de Android.
 .\gradlew.bat testDebugUnitTest
 ```
 
-La APK queda en `app\build\outputs\apk\debug\app-debug.apk`. Para instalarla en un teléfono
-conectado por USB:
+La APK queda en `app\build\outputs\apk\debug\app-debug.apk`. Para instalarla en el teléfono,
+cópiala y ábrela (Android pide permitir "instalar apps de fuentes desconocidas"), o con el
+teléfono conectado por USB:
 
 ```powershell
 .\gradlew.bat installDebug
@@ -141,15 +160,20 @@ de repuesto ni la fase 3.
 ### Resto de la fase 1 (diagnóstico)
 
 - [ ] Confirmar los UUIDs del OBDLink CX y fijarlos en el código.
-- [ ] Servicio en primer plano que se conecte solo al detectar el CX (o al conectarse Android Auto).
+- [x] Servicio en primer plano con reconexión automática al adaptador guardado.
+- [ ] Arrancar la conexión al reiniciar el teléfono o al conectarse Android Auto.
 - [ ] Datos de la batería DM por modo 22: porcentaje de carga, voltaje, corriente, temperatura y
       estado de salud. **Riesgo:** no son estándar. Hipótesis: como Soueast es del grupo Chery,
       podrían servir los DID de los híbridos Chery o Jetour. Si no, hay que descubrirlos con la
       consola (`ATSH7E4`, luego `22xxxx`) o registrando el tráfico mientras se anda, se carga y se
       apaga.
-- [ ] Guardar viajes y cargas con Room: parte en eléctrico, kWh/100 km, L/100 km, ahorro frente a un
-      carro de gasolina, y costo de carga en pesos según la tarifa (Edesur, Edenorte o Edeeste).
-- [ ] Recordatorios de mantenimiento cuando el motor de gasolina se usa poco (WorkManager).
+- [x] Viajes y cargas con Room: parte en eléctrico, kWh/100 km, L/100 km, ahorro frente a un carro
+      de gasolina, y costo de carga en pesos según la distribuidora.
+- [ ] Afinar viajes y cargas con el voltaje y la corriente reales de la batería DM (hoy se estiman
+      con la caída del porcentaje y la capacidad que pongas en Ajustes).
+- [x] Recordatorios de mantenimiento con notificaciones (WorkManager).
+- [ ] Confirmar la capacidad útil de la batería del S08 DM y los intervalos de mantenimiento del manual.
+- [ ] Firmar la APK con una llave propia para distribuirla (hoy es de depuración).
 - [ ] Opcional: pantalla para Android Auto.
 
 ### Fase 2: ubicación (~3 semanas)

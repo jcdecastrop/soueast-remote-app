@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import com.s08companion.app.service.LinkController
 import com.s08companion.app.ui.theme.ThemeMode
 import com.s08companion.app.ui.theme.ThemeRepository
 import kotlinx.coroutines.flow.update
@@ -45,9 +46,22 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val connection: ObdConnectionManager,
+    private val link: LinkController,
 ) : ViewModel() {
 
     val state = connection.state
+
+    init {
+        link.onAppStart()
+    }
+
+    fun startDemo() {
+        viewModelScope.launch { link.startDemo() }
+    }
+
+    fun exitDemo() {
+        viewModelScope.launch { link.disconnect() }
+    }
 
     private val _ui = MutableStateFlow(HomeUiState())
     val ui: StateFlow<HomeUiState> = _ui.asStateFlow()
@@ -83,6 +97,7 @@ class HomeViewModel @Inject constructor(
 class ConnectViewModel @Inject constructor(
     private val scanner: BleScanner,
     private val connection: ObdConnectionManager,
+    private val link: LinkController,
 ) : ViewModel() {
 
     val state = connection.state
@@ -130,16 +145,16 @@ class ConnectViewModel @Inject constructor(
 
     fun connect(device: FoundDevice) {
         stopScan()
-        viewModelScope.launch { connection.connect(device.device, device.name ?: device.address) }
+        viewModelScope.launch { link.connect(device.device, device.name ?: device.address) }
     }
 
     fun connectDemo() {
         stopScan()
-        viewModelScope.launch { connection.connectDemo() }
+        viewModelScope.launch { link.startDemo() }
     }
 
     fun disconnect() {
-        viewModelScope.launch { connection.disconnect() }
+        viewModelScope.launch { link.disconnect() }
     }
 }
 

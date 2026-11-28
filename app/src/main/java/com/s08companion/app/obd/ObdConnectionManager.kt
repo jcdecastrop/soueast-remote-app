@@ -1,10 +1,13 @@
 package com.s08companion.app.obd
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import com.s08companion.app.ble.GattSelection
 import com.s08companion.app.ble.ObdBleManager
 import com.s08companion.app.ble.ServiceInfo
+import com.s08companion.app.data.SettingsRepository
 import com.s08companion.app.obd.demo.SimulatedElmTransport
 import com.s08companion.app.obd.elm.ElmSession
 import com.s08companion.app.obd.elm.ObdTransport
@@ -24,7 +27,7 @@ sealed interface LinkState {
     data object Disconnected : LinkState
     data class Connecting(val deviceName: String) : LinkState
     data class Initializing(val deviceName: String) : LinkState
-    data class Ready(val deviceName: String, val info: AdapterInfo, val vin: String?) : LinkState
+    data class Ready(val deviceName: String, val info: AdapterInfo, val vin: String?, val demo: Boolean = false) : LinkState
     data class Failed(val message: String) : LinkState
 }
 
@@ -35,6 +38,7 @@ sealed interface LinkState {
 @Singleton
 class ObdConnectionManager @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val settings: SettingsRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -58,14 +62,33 @@ class ObdConnectionManager @Inject constructor(
     var client: ObdClient? = null
         private set
 
-    suspend fun connect(device: BluetoothDevice, displayName: String) {
+    val isDemo: Boolean get() = (state.value as? LinkState.Ready)?.demo == true
+
+    suspend fun connect(device: BluetoothDevice, displayName: String) = connectBle(device, displayName, background = false)
+
+    /**
+     * Reconexión al adaptador guardado. Usa la conexión automática de Android, que espera con poco
+     * consumo hasta que el adaptador aparezca (por ejemplo, al encender el carro).
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun reconnectSaved(): Boolean {
+        val v = settings.vehicle.value
+        val address = v.savedDeviceAddress ?: return false
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
+        if (!adapter.isEnabled) return false
+        val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull() ?: return false
+        connectBle(device, v.savedDeviceName ?: address, background = true)
+        return state.value is LinkState.Ready
+    }
+
+    private suspend fun connectBle(device: BluetoothDevice, displayName: String, background: Boolean) {
         disconnect()
         _state.value = LinkState.Connecting(displayName)
         val ble = ObdBleManager(context)
         ble.connectionObserver = observer
         manager = ble
         try {
-            ble.connectTo(device)
+            ble.connectTo(device, autoConnect = background)
         } catch (e: Exception) {
             _services.value = ble.discoveredServices
             _state.value = LinkState.Failed(
@@ -75,12 +98,14 @@ class ObdConnectionManager @Inject constructor(
                     "No se pudo conectar: ${e.message ?: e::class.simpleName}"
                 },
             )
+            runCatching { ble.close() }
             manager = null
             return
         }
         _services.value = ble.discoveredServices
         _selection.value = ble.selection
-        startSession(ble, displayName)
+        settings.updateVehicle { it.copy(savedDeviceAddress = device.address, savedDeviceName = displayName) }
+        startSession(ble, displayName, demo = false)
     }
 
     /** Modo demo: adaptador simulado, sin Bluetooth (sirve en el emulador y fuera del carro). */
@@ -88,10 +113,10 @@ class ObdConnectionManager @Inject constructor(
         disconnect()
         _services.value = emptyList()
         _selection.value = null
-        startSession(SimulatedElmTransport(), "Adaptador simulado (demo)")
+        startSession(SimulatedElmTransport(), "Modo demo", demo = true)
     }
 
-    private suspend fun startSession(transport: ObdTransport, displayName: String) {
+    private suspend fun startSession(transport: ObdTransport, displayName: String, demo: Boolean) {
         _state.value = LinkState.Initializing(displayName)
         val elm = ElmSession(transport, scope, onTraffic = ::logTraffic)
         session = elm
@@ -100,7 +125,7 @@ class ObdConnectionManager @Inject constructor(
             is ObdResult.Ok -> {
                 client = obd
                 val vin = runCatching { obd.readVin() }.getOrNull()
-                _state.value = LinkState.Ready(displayName, init.value, vin)
+                _state.value = LinkState.Ready(displayName, init.value, vin, demo)
             }
             is ObdResult.AdapterError -> {
                 // El adaptador quedó conectado: se deja el cliente para usar la consola.
@@ -115,7 +140,7 @@ class ObdConnectionManager @Inject constructor(
         client = null
         session?.close()
         session = null
-        manager?.let { runCatching { it.disconnectNow() }; it.close() }
+        manager?.let { runCatching { it.disconnectNow() }; runCatching { it.close() } }
         manager = null
         _state.value = LinkState.Disconnected
     }

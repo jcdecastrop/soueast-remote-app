@@ -22,7 +22,20 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,6 +239,67 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(start = 6.dp, top = 20.dp, bottom = 6.dp),
     )
 }
+
+/** Fila con un número editable: etiqueta, valor y unidad. Guarda al pulsar Listo o al salir del campo. */
+@Composable
+fun NumberField(
+    label: String,
+    value: Double?,
+    unit: String,
+    onCommit: (Double) -> Unit,
+    decimals: Int = 2,
+    hint: String? = null,
+) {
+    val c = S08.colors
+    var text by remember(value) { mutableStateOf(value?.let { formatNumber(it, decimals) } ?: "") }
+    val commit = { text.replace(',', '.').toDoubleOrNull()?.let(onCommit) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = c.text)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+        }
+        Box(
+            Modifier.width(110.dp).clip(RoundedCornerShape(12.dp)).background(c.surfaceHigh).padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            BasicTextField(
+                value = text,
+                onValueChange = { new -> text = new.filter { it.isDigit() || it == '.' || it == ',' } },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.text, textAlign = TextAlign.End),
+                cursorBrush = SolidColor(c.accent),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) commit() },
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(unit, style = MaterialTheme.typography.bodyMedium, color = c.textMuted, modifier = Modifier.width(56.dp))
+    }
+}
+
+fun formatNumber(v: Double, decimals: Int): String =
+    if (decimals == 0 || v % 1.0 == 0.0) "%.0f".format(java.util.Locale.US, v) else "%.${decimals}f".format(java.util.Locale.US, v).trimEnd('0').trimEnd('.')
+
+/** Fila con interruptor. */
+@Composable
+fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val c = S08.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) c.text else c.textMuted)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(checkedTrackColor = c.accent, uncheckedTrackColor = c.surfaceHigh, uncheckedBorderColor = c.divider),
+        )
+    }
+}
+
+/** Dinero en pesos dominicanos. */
+fun pesos(v: Double): String = "RD$ %,.0f".format(java.util.Locale.US, v)
 
 /** Selector de opciones en forma de cápsula (por ejemplo, el tema). */
 @Composable

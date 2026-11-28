@@ -75,12 +75,20 @@ class ObdBleManager(
         writeCharacteristic(characteristic, data, writeType).split().suspend()
     }
 
-    suspend fun connectTo(device: BluetoothDevice) {
-        connect(device)
-            .retry(3, 300)
-            .useAutoConnect(false)
-            .timeout(15_000)
-            .suspend()
+    /**
+     * Conecta con el adaptador. Con [autoConnect] Android espera, sin tiempo límite y con poco
+     * consumo, a que el adaptador aparezca; sirve para reconectar en segundo plano.
+     */
+    suspend fun connectTo(device: BluetoothDevice, autoConnect: Boolean = false) {
+        if (autoConnect) {
+            connect(device).useAutoConnect(true).suspend()
+        } else {
+            connect(device)
+                .retry(3, 300)
+                .useAutoConnect(false)
+                .timeout(15_000)
+                .suspend()
+        }
     }
 
     suspend fun disconnectNow() {
