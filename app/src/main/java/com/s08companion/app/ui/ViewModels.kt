@@ -20,10 +20,64 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import com.s08companion.app.ui.theme.ThemeMode
+import com.s08companion.app.ui.theme.ThemeRepository
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+@HiltViewModel
+class ThemeViewModel @Inject constructor(private val repo: ThemeRepository) : ViewModel() {
+    val mode: StateFlow<ThemeMode> = repo.mode
+    fun set(mode: ThemeMode) = repo.set(mode)
+}
+
+data class HomeUiState(
+    val hybridBattery: Double? = null,
+    val battery12v: Double? = null,
+    val milOn: Boolean = false,
+    val dtcCount: Int = 0,
+)
+
+/** Resumen para la pantalla de inicio: batería híbrida, 12 V y luz de falla, cada 3 segundos. */
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val connection: ObdConnectionManager,
+) : ViewModel() {
+
+    val state = connection.state
+
+    private val _ui = MutableStateFlow(HomeUiState())
+    val ui: StateFlow<HomeUiState> = _ui.asStateFlow()
+
+    private var job: Job? = null
+
+    fun start() {
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            connection.state.collectLatest { link ->
+                if (link !is LinkState.Ready) {
+                    _ui.value = HomeUiState()
+                    return@collectLatest
+                }
+                val client = connection.client ?: return@collectLatest
+                while (isActive) {
+                    val soc = (client.readPid(Pid.HYBRID_BATTERY_REMAINING) as? ObdResult.Ok)?.value?.firstOrNull()?.value
+                    val status = client.readMonitorStatus()
+                    _ui.value = HomeUiState(soc, client.readAdapterVoltage(), status?.milOn == true, status?.dtcCount ?: 0)
+                    delay(3_000)
+                }
+            }
+        }
+    }
+
+    fun stop() {
+        job?.cancel()
+        job = null
+    }
+}
 
 @HiltViewModel
 class ConnectViewModel @Inject constructor(

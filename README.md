@@ -15,18 +15,28 @@ diagnóstico, y en fases siguientes ubicación y acciones remotas.
 
 | Pantalla | Qué hace |
 |---|---|
-| **Conexión** | Busca el adaptador por BLE, se conecta, lo inicia y muestra versión, protocolo, batería de 12 V y VIN. También lista **todos los servicios y características GATT** del adaptador, para anotar sus UUIDs. |
-| **Datos** | Lee en vivo los PID estándar que el carro soporte: velocidad, RPM, refrigerante, voltaje, combustible, batería híbrida restante (PID 5B), consumo, odómetro y otros. |
-| **Códigos** | Lee los códigos guardados (modo 03), pendientes (07) y permanentes (0A), y el estado de la luz de falla. Borrar códigos (modo 04) pide confirmación. |
+| **Inicio** | Ilustración del carro, porcentaje de la batería híbrida, 12 V, accesos rápidos (Conectar, En vivo, Códigos, Consola) y menú con las fases que vienen. |
+| **Adaptador OBD** | Busca el adaptador por BLE, se conecta, lo inicia y muestra aparato, protocolo, batería de 12 V y VIN. También lista **todos los servicios y características GATT** del adaptador, para anotar sus UUIDs. |
+| **En vivo** | Velocidad grande, aviso de *modo eléctrico* o *motor de gasolina*, y tarjetas con los PID estándar que el carro soporte: RPM, refrigerante, voltaje, combustible, batería híbrida (PID 5B), consumo y otros. |
+| **Códigos de falla** | Luz de falla, códigos guardados (modo 03), pendientes (07) y permanentes (0A). Borrar códigos (modo 04) pide confirmación. |
 | **Consola** | Manda comandos a mano para explorar (por ejemplo, los DID del modo 22 de la batería DM). Solo acepta comandos de lectura. |
+| **Ajustes** | Tema **Sistema** (sigue el modo claro u oscuro del teléfono, por defecto), **Claro** u **Oscuro**. La elección se guarda. |
 
-**Modo demo:** el botón *Modo demo* de la pantalla Conexión usa un adaptador ELM327 simulado
+**Diseño:** minimalista, casi monocromático y con un solo color de acento, con números grandes y
+tarjetas suaves, inspirado en el estilo de las apps de carros eléctricos modernas. La ilustración
+del carro está dibujada en código (`ui/components/CarIllustration.kt`) y cambia de color con el tema.
+
+**Modo demo:** el botón *Modo demo* de la pantalla Adaptador usa un adaptador ELM327 simulado
 (`obd/demo/SimulatedElmTransport.kt`). Sirve para probar la app en el emulador, que no tiene
 Bluetooth real, o lejos del carro. Los datos y el VIN del modo demo son inventados.
 
-| Conexión | Datos | Códigos | Consola |
+| Inicio (oscuro) | En vivo | Códigos | Adaptador |
 |---|---|---|---|
-| ![Conexión](docs/capturas/02-conexion-demo.png) | ![Datos](docs/capturas/03-datos.png) | ![Códigos](docs/capturas/04-codigos.png) | ![Consola](docs/capturas/05-consola.png) |
+| ![](docs/capturas/oscuro-2-inicio.png) | ![](docs/capturas/oscuro-4-en-vivo.png) | ![](docs/capturas/oscuro-5-codigos.png) | ![](docs/capturas/oscuro-3-adaptador.png) |
+
+| Inicio (claro) | En vivo | Códigos | Ajustes |
+|---|---|---|---|
+| ![](docs/capturas/claro-1-inicio.png) | ![](docs/capturas/claro-2-en-vivo.png) | ![](docs/capturas/claro-3-codigos.png) | ![](docs/capturas/claro-5-ajustes.png) |
 
 ## Hardware
 
@@ -64,9 +74,13 @@ app/src/main/java/com/s08companion/app/
 │   │   ├── ElmSession.kt          Un comando a la vez, con tiempo límite
 │   │   └── CommandPolicy.kt       Lista cerrada de comandos permitidos
 │   ├── protocol/            CAN e ISO-TP, PID del modo 01, códigos de falla
+│   ├── demo/                Adaptador simulado para el modo demo
 │   ├── ObdClient.kt         Inicio, PID, códigos, VIN, DID del modo 22
 │   └── ObdConnectionManager.kt  Una sola conexión para toda la app
-└── ui/                  Pantallas en Jetpack Compose (Material 3) y ViewModels con Hilt
+└── ui/
+    ├── theme/               Paleta clara y oscura, tipografía y preferencia de tema
+    ├── components/          Ilustración del carro, botones, tarjetas y filas
+    └── screens/             Inicio, Adaptador, En vivo, Códigos, Consola y Ajustes
 ```
 
 Tecnología: Kotlin, Jetpack Compose (Material 3), Coroutines/Flow, Hilt, biblioteca Nordic

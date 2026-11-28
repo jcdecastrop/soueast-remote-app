@@ -3,42 +3,49 @@ package com.s08companion.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.s08companion.app.ui.components.CarIllustration
+import com.s08companion.app.ui.components.PrimaryButton
+import com.s08companion.app.ui.screens.AdapterScreen
+import com.s08companion.app.ui.screens.CodesScreen
+import com.s08companion.app.ui.screens.ConsoleScreen
+import com.s08companion.app.ui.screens.HomeScreen
+import com.s08companion.app.ui.screens.LiveDataScreen
+import com.s08companion.app.ui.screens.SettingsScreen
+import com.s08companion.app.ui.theme.S08
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    CONNECT("Conexión", Icons.Filled.Bluetooth),
-    DASHBOARD("Datos", Icons.Filled.Speed),
-    CODES("Códigos", Icons.Filled.Warning),
-    CONSOLE("Consola", Icons.Filled.Terminal),
-}
+enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS }
 
 private val blePermissions: Array<String>
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -57,38 +64,55 @@ fun S08Root() {
         granted = result.values.all { it }
     }
 
-    if (!granted) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, androidx.compose.ui.Alignment.CenterVertically),
-        ) {
-            Text("La app necesita permiso de Bluetooth para buscar y conectarse al OBDLink CX.")
-            Button(onClick = { launcher.launch(blePermissions) }) { Text("Dar permiso") }
+    Box(Modifier.fillMaxSize().background(S08.colors.background).systemBarsPadding()) {
+        if (!granted) {
+            PermissionGate { launcher.launch(blePermissions) }
+            return@Box
         }
-        return
-    }
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEachIndexed { i, t ->
-                    NavigationBarItem(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.label) },
-                    )
-                }
+        // Pila de pantallas guardada por nombre para sobrevivir a la rotación.
+        var stack by rememberSaveable { mutableStateOf(listOf(Route.HOME.name)) }
+        val go: (Route) -> Unit = { stack = stack + it.name }
+        val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
+        BackHandler(enabled = stack.size > 1, onBack = back)
+
+        AnimatedContent(
+            targetState = stack,
+            transitionSpec = {
+                val forward = targetState.size >= initialState.size
+                val dir = if (forward) 1 else -1
+                (slideInHorizontally(tween(260)) { it / 6 * dir } + fadeIn(tween(260)))
+                    .togetherWith(slideOutHorizontally(tween(200)) { -it / 6 * dir } + fadeOut(tween(200)))
+            },
+            label = "navegacion",
+        ) { current ->
+            when (Route.valueOf(current.last())) {
+                Route.HOME -> HomeScreen(go)
+                Route.ADAPTER -> AdapterScreen(back)
+                Route.LIVE -> LiveDataScreen(back, onConnect = { go(Route.ADAPTER) })
+                Route.CODES -> CodesScreen(back, onConnect = { go(Route.ADAPTER) })
+                Route.CONSOLE -> ConsoleScreen(back)
+                Route.SETTINGS -> SettingsScreen(back)
             }
-        },
-    ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
-        when (Tab.entries[tab]) {
-            Tab.CONNECT -> ConnectScreen(modifier)
-            Tab.DASHBOARD -> DashboardScreen(modifier)
-            Tab.CODES -> CodesScreen(modifier)
-            Tab.CONSOLE -> ConsoleScreen(modifier)
         }
+    }
+}
+
+@Composable
+private fun PermissionGate(onRequest: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CarIllustration()
+        Text("S08 DM", style = MaterialTheme.typography.headlineMedium, color = S08.colors.text)
+        Text(
+            "Para buscar y conectarse al OBDLink CX, la app necesita permiso de Bluetooth.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = S08.colors.textMuted,
+            textAlign = TextAlign.Center,
+        )
+        PrimaryButton("Dar permiso", onRequest, Modifier.fillMaxWidth())
     }
 }
