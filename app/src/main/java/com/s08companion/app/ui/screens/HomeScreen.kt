@@ -202,7 +202,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(12.dp))
             S08Card(padding = 8.dp) {
-                MenuRow(Icons.Outlined.BatteryChargingFull, "Batería de alto voltaje", "Necesita los códigos del carro (modo 22)", tag = "Pronto")
+                MenuRow(Icons.Outlined.BatteryChargingFull, "Batería de alto voltaje", "Señales propias del DM y explorador de DIDs", onClick = { go(Route.BATTERY) })
                 Divider()
                 MenuRow(Icons.Outlined.LocationOn, "Ubicación y alertas", "Módulo 4G con GPS", tag = "Fase 2")
                 Divider()

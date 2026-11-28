@@ -45,8 +45,15 @@ class ObdClientSimulatedTest {
         assertTrue(client.clearDtcs(userConfirmed = true) is ObdResult.Ok)
         assertEquals(0, (client.readDtcs(DtcKind.STORED) as ObdResult.Ok).value.size)
 
-        val did = client.readDid("7E4", 0xF190)
-        assertTrue(did is ObdResult.Negative)
+        // VIN por modo 22: respuesta de varias tramas ISO-TP
+        val vin = client.readDid("7E4", 0xF190) as ObdResult.Ok
+        assertEquals("DEMO0S08DM2027000", String(vin.value))
+        // DID de batería del demo (2 bytes) y uno que no existe
+        val socDid = client.readDid("7E4", 0x1001) as ObdResult.Ok
+        assertEquals(2, socDid.value.size)
+        assertTrue(client.readDid("7E4", 0x9999) is ObdResult.Negative)
+        // Un módulo que no existe no responde
+        assertTrue(client.readDid("7E5", 0x1001) is ObdResult.AdapterError)
     }
 
     @Test

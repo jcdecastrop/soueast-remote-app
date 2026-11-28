@@ -2,6 +2,8 @@ package com.s08companion.app.service
 
 import com.s08companion.app.data.ChargeDao
 import com.s08companion.app.data.ChargeEntity
+import com.s08companion.app.data.DiscoveryDao
+import com.s08companion.app.data.SignalEntity
 import com.s08companion.app.data.SettingsRepository
 import com.s08companion.app.data.TripDao
 import com.s08companion.app.data.TripEntity
@@ -18,9 +20,11 @@ class DemoData @Inject constructor(
     private val trips: TripDao,
     private val charges: ChargeDao,
     private val settings: SettingsRepository,
+    private val discovery: DiscoveryDao,
 ) {
     suspend fun seed(now: Long = System.currentTimeMillis()) {
         clear()
+        seedSignals()
         val hour = 3_600_000L
         // (días atrás, hora de salida, minutos, km, % eléctrico, litros, batería inicial, final)
         val sample = listOf(
@@ -61,6 +65,18 @@ class DemoData @Inject constructor(
     suspend fun clear() {
         trips.deleteDemo()
         charges.deleteDemo()
+        discovery.deleteDemoSignals()
+    }
+
+    /** Señales de batería del demo: el simulador responde estos DID en el módulo 7E4. */
+    private suspend fun seedSignals() {
+        listOf(
+            SignalEntity(name = "Carga", unit = "%", module = "7E4", did = 0x1001, formula = "(A*256+B)/10", role = "soc", demo = true),
+            SignalEntity(name = "Voltaje", unit = "V", module = "7E4", did = 0x1002, formula = "(A*256+B)/10", role = "voltage", demo = true),
+            SignalEntity(name = "Corriente", unit = "A", module = "7E4", did = 0x1003, formula = "S16(A,B)/10", role = "current", demo = true),
+            SignalEntity(name = "Temperatura", unit = "°C", module = "7E4", did = 0x1004, formula = "A-40", role = "temp", demo = true),
+            SignalEntity(name = "Salud", unit = "%", module = "7E4", did = 0x1005, formula = "A", demo = true),
+        ).forEach { discovery.insertSignal(it) }
     }
 }
 

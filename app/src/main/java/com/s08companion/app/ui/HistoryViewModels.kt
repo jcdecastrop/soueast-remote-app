@@ -43,7 +43,7 @@ private fun monthStartMs(): Long =
     LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 private fun stats(t: TripEntity, p: CostParams) =
-    EnergyMath.tripStats(t.distanceKm, t.evDistanceKm, t.fuelL, t.startSoc, t.endSoc, p)
+    EnergyMath.tripStats(t.distanceKm, t.evDistanceKm, t.fuelL, t.startSoc, t.endSoc, p, t.energyKwh)
 
 internal fun summarize(trips: List<TripEntity>, charges: List<ChargeEntity>, p: CostParams): MonthSummary {
     val since = monthStartMs()

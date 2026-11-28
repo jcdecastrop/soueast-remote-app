@@ -2,6 +2,9 @@ package com.s08companion.app.service
 
 import com.s08companion.app.data.ChargeDao
 import com.s08companion.app.data.ChargeEntity
+import com.s08companion.app.data.DiscoveryDao
+import com.s08companion.app.ui.SignalReader
+import kotlinx.coroutines.flow.first
 import com.s08companion.app.data.SettingsRepository
 import com.s08companion.app.data.TripDao
 import com.s08companion.app.data.TripEntity
@@ -48,6 +51,7 @@ class DriveRecorder @Inject constructor(
     private val trips: TripDao,
     private val charges: ChargeDao,
     private val settings: SettingsRepository,
+    private val discovery: DiscoveryDao,
 ) {
     private val _live = MutableStateFlow(LiveDrive())
     val live: StateFlow<LiveDrive> = _live.asStateFlow()
@@ -67,12 +71,19 @@ class DriveRecorder @Inject constructor(
             var lastSlowMs = 0L
             while (coroutineContext.isActive) {
                 val now = System.currentTimeMillis()
+                // Señales propias de la batería (si se configuraron): % de carga, voltaje y corriente.
+                val roles = discovery.signals().first().filter { it.role in setOf("soc", "voltage", "current") }
+                val byRole = if (roles.isEmpty()) emptyMap() else
+                    SignalReader.read(client, roles).filter { it.value != null }.associate { it.signal.role to it.value!! }
+                val volts = byRole["voltage"]
+                val amps = byRole["current"]
                 val sample = Sample(
                     timeMs = now,
                     speedKmh = client.value(Pid.SPEED, supported),
                     rpm = client.value(Pid.RPM, supported),
                     fuelRateLh = client.value(Pid.FUEL_RATE, supported),
-                    socPct = client.value(Pid.HYBRID_BATTERY_REMAINING, supported),
+                    socPct = byRole["soc"] ?: client.value(Pid.HYBRID_BATTERY_REMAINING, supported),
+                    batteryKw = if (volts != null && amps != null) volts * amps / 1000.0 else null,
                 )
                 trip.add(sample)?.let { save(it, demo) }
                 charge.add(sample)?.let { save(it, demo) }
@@ -112,6 +123,7 @@ class DriveRecorder @Inject constructor(
             TripEntity(
                 startMs = t.startMs, endMs = t.endMs, distanceKm = t.distanceKm, evDistanceKm = t.evDistanceKm,
                 fuelL = t.fuelL, startSoc = t.startSoc, endSoc = t.endSoc, maxSpeedKmh = t.maxSpeedKmh, demo = demo,
+                energyKwh = t.energyKwh,
             ),
         )
     }

@@ -7,6 +7,8 @@ data class Sample(
     val rpm: Double?,
     val fuelRateLh: Double?,
     val socPct: Double?,
+    /** Potencia de la batería AV en kW (positiva = descarga), si hay señales de voltaje y corriente. */
+    val batteryKw: Double? = null,
 )
 
 /** Viaje terminado. [fuelL] es nulo si el carro no da el consumo instantáneo (PID 5E). */
@@ -19,6 +21,8 @@ data class TripSummary(
     val startSoc: Double?,
     val endSoc: Double?,
     val maxSpeedKmh: Double,
+    /** kWh netos que salieron de la batería, medidos con voltaje × corriente (null si no hay señales). */
+    val energyKwh: Double? = null,
 )
 
 /**
@@ -44,6 +48,8 @@ class TripAccumulator(
     private var startSoc: Double? = null
     private var lastSoc: Double? = null
     private var maxSpeed = 0.0
+    private var energy = 0.0
+    private var hasPower = false
 
     val isActive: Boolean get() = active
     val currentDistanceKm: Double get() = distance
@@ -63,6 +69,8 @@ class TripAccumulator(
             evDistance = 0.0
             fuel = 0.0
             hasFuelRate = false
+            energy = 0.0
+            hasPower = false
             startSoc = s.socPct
             lastSoc = s.socPct
             maxSpeed = speed
@@ -77,6 +85,10 @@ class TripAccumulator(
         s.fuelRateLh?.let {
             hasFuelRate = true
             fuel += it * dt / 3_600_000.0
+        }
+        s.batteryKw?.let {
+            hasPower = true
+            energy += it * dt / 3_600_000.0
         }
         s.socPct?.let { lastSoc = it; if (startSoc == null) startSoc = it }
         if (speed > maxSpeed) maxSpeed = speed
@@ -104,6 +116,7 @@ class TripAccumulator(
             startSoc = startSoc,
             endSoc = lastSoc,
             maxSpeedKmh = maxSpeed,
+            energyKwh = if (hasPower) energy else null,
         )
     }
 }

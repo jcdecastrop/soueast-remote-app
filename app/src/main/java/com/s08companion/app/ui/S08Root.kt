@@ -47,9 +47,11 @@ import com.s08companion.app.ui.screens.SettingsScreen
 import com.s08companion.app.ui.screens.TripsScreen
 import com.s08companion.app.ui.screens.ChargesScreen
 import com.s08companion.app.ui.screens.MaintenanceScreen
+import com.s08companion.app.ui.screens.BatteryScreen
+import com.s08companion.app.ui.screens.ExplorerScreen
 import com.s08companion.app.ui.theme.S08
 
-enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS, TRIPS, CHARGES, MAINTENANCE }
+enum class Route { HOME, ADAPTER, LIVE, CODES, CONSOLE, SETTINGS, TRIPS, CHARGES, MAINTENANCE, BATTERY, EXPLORER }
 
 private val blePermissions: Array<String>
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -106,11 +108,13 @@ fun S08Root() {
                 Route.ADAPTER -> AdapterScreen(back)
                 Route.LIVE -> LiveDataScreen(back, onConnect = { go(Route.ADAPTER) })
                 Route.CODES -> CodesScreen(back, onConnect = { go(Route.ADAPTER) })
-                Route.CONSOLE -> ConsoleScreen(back)
+                Route.CONSOLE -> ConsoleScreen(back, onExplore = { go(Route.EXPLORER) })
                 Route.SETTINGS -> SettingsScreen(back)
                 Route.TRIPS -> TripsScreen(back)
                 Route.CHARGES -> ChargesScreen(back)
                 Route.MAINTENANCE -> MaintenanceScreen(back)
+                Route.BATTERY -> BatteryScreen(back, onExplore = { go(Route.EXPLORER) })
+                Route.EXPLORER -> ExplorerScreen(back, onConnect = { go(Route.ADAPTER) })
             }
             }
         }

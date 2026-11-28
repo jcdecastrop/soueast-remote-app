@@ -172,21 +172,41 @@ class ObdClient(private val session: ElmSession) {
      * UDS ReadDataByIdentifier (servicio 22) a un módulo concreto: cambia la cabecera con ATSH,
      * pide el DID y vuelve a la cabecera funcional estándar. Devuelve los bytes después del DID.
      */
-    suspend fun readDid(txHeader: String, did: Int): ObdResult<ByteArray> {
+    suspend fun readDid(txHeader: String, did: Int): ObdResult<ByteArray> = readDids(txHeader, listOf(did)).values.first()
+
+    /**
+     * Lee varios DID de un mismo módulo cambiando la cabecera una sola vez. Sirve para el
+     * explorador y para las señales de la batería. [onEach] se llama tras cada DID (para mostrar
+     * el avance) y puede cancelar el recorrido devolviendo false.
+     */
+    suspend fun readDids(
+        txHeader: String,
+        dids: List<Int>,
+        timeoutMs: Long = 1_500,
+        onEach: suspend (did: Int, result: ObdResult<ByteArray>) -> Boolean = { _, _ -> true },
+    ): Map<Int, ObdResult<ByteArray>> {
+        val out = LinkedHashMap<Int, ObdResult<ByteArray>>()
         setHeader(txHeader)
         try {
-            return when (val r = request("22%04X".format(did), timeoutMs = 3_000)) {
-                is ObdResult.Ok -> {
-                    val msg = r.value.first()
-                    ObdResult.Ok(if (msg.payload.size > 3) msg.payload.copyOfRange(3, msg.payload.size) else ByteArray(0))
+            for (did in dids) {
+                val result = when (val r = request("22%04X".format(did), timeoutMs = timeoutMs)) {
+                    is ObdResult.Ok -> {
+                        // Respuesta positiva: 62 + DID (2 bytes) + datos
+                        val msg = r.value.firstOrNull { it.payload.size >= 3 && ((it.payload[1].toInt() and 0xFF) shl 8 or (it.payload[2].toInt() and 0xFF)) == did }
+                            ?: r.value.first()
+                        ObdResult.Ok(if (msg.payload.size > 3) msg.payload.copyOfRange(3, msg.payload.size) else ByteArray(0))
+                    }
+                    is ObdResult.AdapterError -> r
+                    is ObdResult.Negative -> r
+                    is ObdResult.Unsupported -> r
                 }
-                is ObdResult.AdapterError -> r
-                is ObdResult.Negative -> r
-                is ObdResult.Unsupported -> r
+                out[did] = result
+                if (!onEach(did, result)) break
             }
         } finally {
             setHeader(if (headerChars == 8) "18DB33F1" else "7DF")
         }
+        return out
     }
 
     /**

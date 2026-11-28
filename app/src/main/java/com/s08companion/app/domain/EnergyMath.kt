@@ -53,8 +53,10 @@ object EnergyMath {
         startSoc: Double?,
         endSoc: Double?,
         p: CostParams,
+        measuredKwh: Double? = null,
     ): TripStats {
-        val battery = batteryKwhUsed(startSoc, endSoc, p)
+        // Si se midió con voltaje × corriente se usa eso (incluye la regeneración); si no, se estima.
+        val battery = measuredKwh?.coerceAtLeast(0.0) ?: batteryKwhUsed(startSoc, endSoc, p)
         val fuelCost = (fuelL ?: 0.0) * p.gasolinePerLiter
         val elecCost = (battery ?: 0.0) / p.chargeEfficiency * p.electricityPerKwh
         val reference = distanceKm * p.referenceL100 / 100.0 * p.gasolinePerLiter

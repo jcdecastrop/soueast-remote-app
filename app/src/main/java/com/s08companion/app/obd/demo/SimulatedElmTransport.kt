@@ -50,9 +50,46 @@ class SimulatedElmTransport : ObdTransport {
         cmd == "0A" -> frame("4A00")
         cmd == "04" -> { storedCodes = emptyList(); frame("44") }
         cmd == "0902" -> vin()
-        cmd.startsWith("22") && cmd.length == 6 -> frame("7F2231", "7EC")
+        cmd.startsWith("22") && cmd.length == 6 -> did(cmd.substring(2).toInt(16))
         cmd.startsWith("01") && cmd.length == 4 -> mode01(cmd.substring(2).toInt(16))
         else -> "?"
+    }
+
+    /**
+     * DIDs inventados para probar el explorador y la pantalla de batería en modo demo. Solo el
+     * módulo 7E4 "responde" datos de batería; en el carro real hay que descubrirlos.
+     */
+    private fun did(did: Int): String {
+        val ecu = when (header) {
+            "7DF", "7E0" -> "7E8"
+            "7E4" -> "7EC"
+            else -> return "NO DATA"
+        }
+        val data: String? = when {
+            did == 0xF190 -> "DEMO0S08DM2027000".toByteArray().toHex("")
+            header == "7E4" && did == 0x1001 -> "%04X".format(((72 + 6 * wave(90.0)) * 10).roundToInt())
+            header == "7E4" && did == 0x1002 -> "%04X".format(((352 + 4 * wave(17.0)) * 10).roundToInt())
+            header == "7E4" && did == 0x1003 -> "%04X".format(((38 + 30 * wave(13.0)) * 10).roundToInt() and 0xFFFF)
+            header == "7E4" && did == 0x1004 -> "%02X".format((31 + 2 * wave(60.0) + 40).roundToInt())
+            header == "7E4" && did == 0x1005 -> "62"
+            else -> null
+        }
+        return if (data == null) frame("7F22" + "31", ecu) else isoTp(ecu, "62%04X".format(did) + data)
+    }
+
+    /** Arma una respuesta ISO-TP: una trama si cabe, o primera trama y consecutivas. */
+    private fun isoTp(ecu: String, payloadHex: String): String {
+        val bytes = payloadHex.chunked(2)
+        if (bytes.size <= 7) return frame(payloadHex, ecu)
+        val lines = mutableListOf(ecu + "1%03X".format(bytes.size) + bytes.take(6).joinToString(""))
+        var rest = bytes.drop(6)
+        var seq = 1
+        while (rest.isNotEmpty()) {
+            lines += ecu + "2%X".format(seq % 16) + rest.take(7).joinToString("").padEnd(14, '0')
+            rest = rest.drop(7)
+            seq++
+        }
+        return lines.joinToString("\r")
     }
 
     private fun mode01(pid: Int): String {

@@ -48,7 +48,7 @@ import com.s08companion.app.ui.components.TopBar
 import com.s08companion.app.ui.theme.S08
 
 @Composable
-fun ConsoleScreen(onBack: () -> Unit, vm: ConsoleViewModel = hiltViewModel()) {
+fun ConsoleScreen(onBack: () -> Unit, onExplore: () -> Unit = {}, vm: ConsoleViewModel = hiltViewModel()) {
     val traffic by vm.traffic.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
@@ -64,7 +64,9 @@ fun ConsoleScreen(onBack: () -> Unit, vm: ConsoleViewModel = hiltViewModel()) {
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar("Consola", onBack)
+        TopBar("Consola", onBack, action = {
+            androidx.compose.material3.TextButton(onClick = onExplore) { Text("Explorador", color = c.accent) }
+        })
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             Text(
                 "Solo lectura: AT/ST de configuración y modos 01, 03, 07, 09, 0A, 19 y 22. " +
