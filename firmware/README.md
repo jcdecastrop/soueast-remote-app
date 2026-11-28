@@ -18,6 +18,7 @@ llave de repuesto con relés.
 | Divisor de voltaje 100 kΩ / 22 kΩ | Medir la batería de 12 V (pin 35) |
 | MPU-6050 (opcional) | Despertar al sentir movimiento o golpes (pin 34) |
 | **Solo fase 3:** módulo de 4 a 5 relés de 3.3 V (u optoacopladores) y una **llave de repuesto** | Pulsar los botones de la llave |
+| Caja para imprimir en 3D (o una caja ABS IP65 comprada) y prensaestopas PG7 | Ver [`hardware/caja`](../hardware/caja/README.md) |
 
 ## Conexiones (por defecto en `config.example.h`)
 

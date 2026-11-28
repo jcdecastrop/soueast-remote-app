@@ -15,6 +15,7 @@ diagnóstico, ubicación con alertas y acciones remotas.
 | App Android | `app/` | Compila, 36 pruebas, probada en emulador con el modo demo |
 | Firmware del módulo 4G | [`firmware/`](firmware/README.md) | Compila (ESP32); pruebas de lógica escritas sin correr |
 | Servidor (reglas, alertas push) | [`firebase/`](firebase/README.md) | Compila; sin desplegar |
+| Caja del módulo (impresión 3D) | [`hardware/caja/`](hardware/caja/README.md) | STL generados; sin imprimir ni probar con las piezas |
 
 ---
 
@@ -131,6 +132,7 @@ app/src/main/java/com/s08companion/app/
                              Ajustes y Ajustes del módulo
 firmware/                Módulo ESP32 4G (PlatformIO): GPS, alertas, sueño, relés
 firebase/                Reglas de la base de datos y funciones (alertas push, limpieza)
+hardware/caja/           Caja para imprimir en 3D (STL y generador en Python)
 ```
 
 Tecnología: Kotlin, Jetpack Compose (Material 3), Coroutines/Flow, Hilt, Room, WorkManager,
