@@ -254,6 +254,11 @@ class CloudRepository @Inject constructor(
             _command.value = CommandState(command, "demo", now)
             scope.launch {
                 delay(2_500)
+                when (command) {
+                    RemoteCommand.START -> demoRunning.value = true
+                    RemoteCommand.STOP -> demoRunning.value = false
+                    else -> Unit
+                }
                 _command.update { it?.copy(ok = true, message = "Hecho (simulado)") }
             }
             return
@@ -308,25 +313,29 @@ class CloudRepository @Inject constructor(
 
     private val demoCenter = 18.4861 to -69.9312 // Santo Domingo
 
-    private fun demoStatus(): Flow<ModuleStatus> = flow {
-        var t = 0.0
-        while (true) {
-            emit(
-                ModuleStatus(
-                    tsMs = System.currentTimeMillis(),
-                    lat = demoCenter.first + 0.004 * sin(t / 20),
-                    lon = demoCenter.second + 0.006 * cos(t / 20),
-                    speedKmh = 38.0 + 10 * sin(t / 7),
-                    sats = 11,
-                    v12 = 13.9,
-                    running = true,
-                    rssi = 22,
-                    firmware = "demo",
-                    actionsEnabled = true,
-                ),
-            )
-            t += 3
-            delay(3_000)
+    /** En demo el carro está estacionado donde terminó el último recorrido; Encender y Apagar lo cambian. */
+    private val demoRunning = MutableStateFlow(false)
+
+    private fun demoStatus(): Flow<ModuleStatus> = demoRunning.flatMapLatest { running ->
+        flow {
+            val t = 39 * 3.0
+            while (true) {
+                emit(
+                    ModuleStatus(
+                        tsMs = System.currentTimeMillis(),
+                        lat = demoCenter.first + 0.004 * sin(t / 20),
+                        lon = demoCenter.second + 0.006 * cos(t / 20),
+                        speedKmh = 0.0,
+                        sats = 11,
+                        v12 = if (running) 13.9 else 12.6,
+                        running = running,
+                        rssi = 22,
+                        firmware = "demo",
+                        actionsEnabled = true,
+                    ),
+                )
+                delay(3_000)
+            }
         }
     }
 

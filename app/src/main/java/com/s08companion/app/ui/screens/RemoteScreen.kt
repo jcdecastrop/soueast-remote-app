@@ -1,11 +1,5 @@
 package com.s08companion.app.ui.screens
 
-import android.os.Build
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,33 +17,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.StopCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.s08companion.app.cloud.CloudState
@@ -62,14 +43,6 @@ import com.s08companion.app.ui.components.StatusDot
 import com.s08companion.app.ui.components.TopBar
 import com.s08companion.app.ui.theme.S08
 
-private val icons: Map<RemoteCommand, ImageVector> = mapOf(
-    RemoteCommand.UNLOCK to Icons.Outlined.LockOpen,
-    RemoteCommand.LOCK to Icons.Outlined.Lock,
-    RemoteCommand.TRUNK to Icons.Outlined.Inventory2,
-    RemoteCommand.START to Icons.Outlined.PowerSettingsNew,
-    RemoteCommand.STOP to Icons.Outlined.StopCircle,
-)
-
 /**
  * Fase 3: acciones remotas por el módulo 4G con relés sobre la llave de repuesto. Solo si el carro
  * no tiene T-Box activo. Cada acción pide confirmación y huella o PIN del teléfono.
@@ -80,48 +53,10 @@ fun RemoteScreen(onBack: () -> Unit, onSetup: () -> Unit, vm: RemoteViewModel = 
     val config by vm.config.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val last by vm.lastCommand.collectAsStateWithLifecycle()
-    var confirm by remember { mutableStateOf<RemoteCommand?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    val actions = rememberRemoteActions()
     val c = S08.colors
-    val context = LocalContext.current
     val demo = state == CloudState.Demo
     val enabled = demo || (config.remoteReady && state is CloudState.Ready)
-
-    fun authenticateThen(command: RemoteCommand) {
-        val activity = context as? FragmentActivity ?: return
-        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) BIOMETRIC_STRONG or DEVICE_CREDENTIAL else BIOMETRIC_WEAK
-        val can = BiometricManager.from(context).canAuthenticate(authenticators)
-        if (can != BiometricManager.BIOMETRIC_SUCCESS) {
-            if (demo) {
-                notice = "Modo demo: el teléfono no tiene bloqueo de pantalla, así que no se pidió huella ni PIN."
-                vm.send(command)
-            } else {
-                notice = "Configura un bloqueo de pantalla (huella o PIN) para usar los controles remotos."
-            }
-            return
-        }
-        val prompt = BiometricPrompt(
-            activity,
-            ContextCompat.getMainExecutor(context),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    notice = null
-                    vm.send(command)
-                }
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    notice = errString.toString()
-                }
-            },
-        )
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("${command.label} el S08 DM")
-            .setSubtitle("Confirma que eres tú")
-            .setAllowedAuthenticators(authenticators)
-            .apply { if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) setNegativeButtonText("Cancelar") }
-            .build()
-        prompt.authenticate(info)
-    }
 
     Column(Modifier.fillMaxSize()) {
         TopBar("Controles remotos", onBack, action = {
@@ -176,13 +111,13 @@ fun RemoteScreen(onBack: () -> Unit, onSetup: () -> Unit, vm: RemoteViewModel = 
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(RemoteCommand.UNLOCK, RemoteCommand.LOCK, RemoteCommand.TRUNK).forEach { cmd ->
-                    BigAction(icons.getValue(cmd), cmd.label, enabled) { confirm = cmd }
+                    BigAction(remoteIcon(cmd), cmd.label, enabled) { actions.request(cmd) }
                 }
             }
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(RemoteCommand.START, RemoteCommand.STOP).forEach { cmd ->
-                    BigAction(icons.getValue(cmd), cmd.label, enabled) { confirm = cmd }
+                    BigAction(remoteIcon(cmd), cmd.label, enabled) { actions.request(cmd) }
                 }
             }
 
@@ -209,7 +144,7 @@ fun RemoteScreen(onBack: () -> Unit, onSetup: () -> Unit, vm: RemoteViewModel = 
                     }
                 }
             }
-            notice?.let {
+            actions.notice?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = c.warning, modifier = Modifier.padding(top = 12.dp))
             }
 
@@ -227,20 +162,7 @@ fun RemoteScreen(onBack: () -> Unit, onSetup: () -> Unit, vm: RemoteViewModel = 
         }
     }
 
-    confirm?.let { cmd ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            containerColor = c.surface,
-            titleContentColor = c.text,
-            textContentColor = c.textMuted,
-            title = { Text("¿${cmd.label} el carro?") },
-            text = { Text(if (cmd == RemoteCommand.START) "El carro quedará en READY con el aire encendido. Asegúrate de que esté en un lugar abierto." else "Se enviará la orden al módulo del carro.") },
-            confirmButton = {
-                TextButton(onClick = { confirm = null; authenticateThen(cmd) }) { Text(cmd.label, color = c.accent) }
-            },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar", color = c.text) } },
-        )
-    }
+    RemoteActionsDialog(actions, demo, vm::send)
 }
 
 @Composable

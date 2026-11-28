@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Build
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,11 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.s08companion.app.cloud.CloudState
+import com.s08companion.app.domain.RemoteCommand
 import com.s08companion.app.obd.LinkState
 import com.s08companion.app.ui.HomeViewModel
+import com.s08companion.app.ui.RemoteViewModel
 import com.s08companion.app.ui.Route
 import com.s08companion.app.ui.SummaryViewModel
 import com.s08companion.app.ui.components.CarIllustration
@@ -63,6 +70,7 @@ fun HomeScreen(
     go: (Route) -> Unit,
     vm: HomeViewModel = hiltViewModel(),
     summaryVm: SummaryViewModel = hiltViewModel(),
+    remoteVm: RemoteViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -110,6 +118,11 @@ fun HomeScreen(
                     TextButton(onClick = vm::exitDemo) { Text("Salir", color = c.accent) }
                 }
             }
+        }
+
+        // Controles de acceso primero: es lo que más se usa al abrir la app.
+        item {
+            AccessCard(remoteVm, onMore = { go(Route.REMOTE) })
         }
 
         item {
@@ -206,7 +219,7 @@ fun HomeScreen(
                 Divider()
                 MenuRow(Icons.Outlined.LocationOn, "Ubicación y alertas", "Mapa y avisos del módulo 4G", onClick = { go(Route.LOCATION) })
                 Divider()
-                MenuRow(Icons.Outlined.Key, "Controles remotos", "Abrir, cerrar y encender (sin T-Box)", onClick = { go(Route.REMOTE) })
+                MenuRow(Icons.Outlined.Key, "Controles remotos", "Estado del módulo y seguridad", onClick = { go(Route.REMOTE) })
             }
             Spacer(Modifier.height(12.dp))
             S08Card(padding = 8.dp) {
@@ -220,6 +233,116 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun AccessCard(vm: RemoteViewModel, onMore: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    val status by vm.status.collectAsStateWithLifecycle()
+    val last by vm.lastCommand.collectAsStateWithLifecycle()
+    val actions = rememberRemoteActions()
+    val c = S08.colors
+    val demo = state == CloudState.Demo
+    // Con T-Box activo las acciones se hacen con la app oficial: no se muestran aquí.
+    if (config.hasTBox && !demo) return
+    val enabled = demo || (config.remoteReady && state is CloudState.Ready)
+    val s = status
+    val running = s?.running == true
+
+    Spacer(Modifier.height(16.dp))
+    S08Card(padding = 14.dp) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onMore).padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Acceso", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text(
+                    when {
+                        !enabled -> "Sin configurar · toca para ver qué hace falta"
+                        demo -> if (running) "Demo · carro encendido" else "Demo · carro apagado"
+                        s == null -> "Sin noticias del módulo"
+                        s.sleeping -> "Módulo dormido: puede tardar hasta 15 min"
+                        running -> "Carro encendido"
+                        else -> "Módulo en línea"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when {
+                        !enabled || s == null || s.sleeping -> c.textMuted
+                        running -> c.ev
+                        else -> c.textMuted
+                    },
+                )
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Más controles", tint = c.textMuted)
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            listOf(
+                RemoteCommand.UNLOCK,
+                RemoteCommand.LOCK,
+                RemoteCommand.TRUNK,
+                if (running) RemoteCommand.STOP else RemoteCommand.START,
+            ).forEach { cmd ->
+                AccessButton(remoteIcon(cmd), cmd.label, enabled, active = cmd == RemoteCommand.STOP) { actions.request(cmd) }
+            }
+        }
+        last?.let { l ->
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (l.ok == null) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = c.accent)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    "${l.command.label}: " + when (l.ok) {
+                        null -> "esperando al módulo…"
+                        true -> l.message ?: "hecho"
+                        false -> l.message ?: "no se pudo"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when (l.ok) { true -> c.ev; false -> c.danger; null -> c.textMuted },
+                )
+            }
+        }
+        actions.notice?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = c.warning, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+        }
+    }
+    RemoteActionsDialog(actions, demo, vm::send)
+}
+
+@Composable
+private fun AccessButton(icon: ImageVector, label: String, enabled: Boolean, active: Boolean, onClick: () -> Unit) {
+    val c = S08.colors
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
+        Box(
+            Modifier.size(58.dp).clip(CircleShape)
+                .background(
+                    when {
+                        !enabled -> c.surfaceHigh.copy(alpha = 0.5f)
+                        active -> c.accent
+                        else -> c.surfaceHigh
+                    },
+                )
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = when {
+                    !enabled -> c.textMuted.copy(alpha = 0.5f)
+                    active -> Color.White
+                    else -> c.text
+                },
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (enabled) c.text else c.textMuted, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
