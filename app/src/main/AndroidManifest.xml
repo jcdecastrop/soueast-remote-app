@@ -49,6 +49,23 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Android Auto: pantalla para el carro (apps instaladas fuera de Play Store necesitan el modo desarrollador de Android Auto) -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
+        <service
+            android:name=".auto.S08CarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".service.BootReceiver"
             android:exported="false">

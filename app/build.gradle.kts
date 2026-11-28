@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.work.runtime.ktx)
+    implementation(libs.car.app)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
