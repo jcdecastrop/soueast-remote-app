@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S08 DM negro visto de frente (versión simplificada de la ilustración de la pantalla de inicio). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="53" android:scaleX="1.16" android:scaleY="1.16">
+    <!-- Sombra -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M25,73.6 a29,1.7 0 1,0 58,0 a29,1.7 0 1,0 -58,0z" />
+    <!-- Llantas -->
+    <path
+        android:fillColor="#FF0A0A0B"
+        android:pathData="M31.4,63.4 h6.1 v10 h-6.1z M70.5,63.4 h6.1 v10 h-6.1z" />
+    <!-- Barras de techo -->
+    <path
+        android:fillColor="#FFC9CED5"
+        android:pathData="M37.9,31 h3.8 v1.4 h-3.8z M66.3,31 h3.8 v1.4 h-3.8z" />
+    <!-- Espejos -->
+    <path
+        android:fillColor="#FF1E2024"
+        android:pathData="M30.2,41.8 L26.6,41.3 Q25,41.3 25,42.9 Q25.2,44.6 26.8,44.7 L30.3,44.7 Z M77.8,41.8 L81.4,41.3 Q83,41.3 83,42.9 Q82.8,44.6 81.2,44.7 L77.7,44.7 Z" />
+    <!-- Carrocería -->
+    <path
+        android:fillColor="#FF1E2024"
+        android:pathData="M54,32.3 L69.4,32.3 Q70.9,32.3 71.2,33.7 L73.3,42.1 Q76.5,42.4 77.5,43.7 L78.1,46 L78.3,62.1 Q78.3,67.5 76.8,68.8 L31.1,68.8 Q29.7,67.5 29.7,62.1 L29.8,46 L30.5,43.7 Q31.4,42.4 34.7,42.1 L36.8,33.7 Q37.1,32.3 38.5,32.3 Z" />
+    <!-- Parabrisas -->
+    <path
+        android:fillColor="#FF050506"
+        android:pathData="M38.8,34.1 L69.2,34.1 L71.9,42.1 L36.1,42.1 Z" />
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M46,34.1 L51.6,34.1 L46,42.1 L40.4,42.1 Z" />
+    <!-- Borde del capó -->
+    <path
+        android:strokeColor="#40FFFFFF"
+        android:strokeWidth="0.3"
+        android:pathData="M30.5,44.7 L77.5,44.7" />
+    <!-- Faros -->
+    <path
+        android:fillColor="#FF0B0C0E"
+        android:pathData="M32.6,45.8 h8.2 v10.2 h-8.2z M67.2,45.8 h8.2 v10.2 h-8.2z" />
+    <path
+        android:fillColor="#FF8C939C"
+        android:pathData="M35,47.9 h3.8 v2.6 h-3.8z M35,51.4 h3.8 v2.6 h-3.8z M69.2,47.9 h3.8 v2.6 h-3.8z M69.2,51.4 h3.8 v2.6 h-3.8z" />
+    <!-- Luz de día en "L" -->
+    <path
+        android:strokeColor="#FFEEF2F6"
+        android:strokeWidth="0.55"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31.8,46.1 L40.5,46.1 L40.5,55.6 L37.6,55.6 M76.2,46.1 L67.5,46.1 L67.5,55.6 L70.4,55.6" />
+    <!-- Parrilla -->
+    <path
+        android:fillColor="#FF050506"
+        android:pathData="M41.4,46.8 L66.6,46.8 L65.3,61.1 Q65,63.7 62.4,63.7 L45.6,63.7 Q43,63.7 42.7,61.1 Z" />
+    <path
+        android:fillColor="#FFDDE1E6"
+        android:pathData="M41.9,47.7 h24.2 v1.2 h-24.2z M42.1,49.7 h23.8 v1.2 h-23.8z M42.3,51.7 h23.4 v1.2 h-23.4z M42.5,53.7 h23 v1.2 h-23z M42.7,55.7 h22.6 v1.2 h-22.6z M42.9,57.7 h22.2 v1.2 h-22.2z M43.1,59.7 h21.8 v1.2 h-21.8z M43.6,61.7 h20.8 v1.2 h-20.8z" />
+    <!-- Barra cromada superior -->
+    <path
+        android:fillColor="#FFEEF1F4"
+        android:pathData="M40.1,45.8 h27.8 v1.3 h-27.8z" />
+    <!-- Placa -->
+    <path
+        android:fillColor="#FF101114"
+        android:strokeColor="#FFB9BEC5"
+        android:strokeWidth="0.25"
+        android:pathData="M48.1,59.4 h11.8 v4 h-11.8z" />
+    <!-- Toma inferior y labio cromado -->
+    <path
+        android:fillColor="#FF050506"
+        android:pathData="M37.2,64.6 h33.6 v2.8 h-33.6z" />
+    <path
+        android:strokeColor="#E6EEF1F4"
+        android:strokeWidth="0.45"
+        android:strokeLineCap="round"
+        android:pathData="M38.3,68.1 L69.7,68.1" />
+    </group>
+</vector>
